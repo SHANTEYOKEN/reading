@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<title>國語朗讀小教練</title>
+<meta name="claude:search" content="一年級國語朗讀練習工具。孩子看著附注音的大字朗讀，唸到哪裡顏色就變到哪裡，也可以用手指滑過指讀並錄音、跟著拍子唸、看聲調線。老師可以匯入文本、聽讀標記，並在後台看哪些字需要再練。白底朗讀板，字的下面有一條線讓手指滑，黃色標出現在的位置，藍色是唸到的字，橘色是要再練的字。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="朗讀小教練"><meta name="theme-color" content="#ffffff">
+<style>
+@font-face{font-family:KaiCore;src:url(kai-core.woff2);font-display:swap}
+@font-face{font-family:KaiRest;src:url(kai-rest.woff2);font-display:swap}
+
+/* 舊款平板也能用的寫法 */
+:root{color-scheme:light;--bg:#fff;--ink:#17213a;--soft:#f1f0ec;--line:#d9d5c5;--read:#0a57c2;--readbg:#dcebff;--now:#ffd02e;--hot:#c9320c;--again:#8a4b00;--againbg:#ffe6bd;--sub:#545c70;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14161c;--ink:#f3f1ea;--soft:#23252d;--line:#444238;--read:#8fc0ff;--readbg:#16315c;--now:#6a5200;--hot:#ff8a66;--again:#ffc46b;--againbg:#4a3108;--sub:#b9b6aa;--on:#14161c}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#17213a;--soft:#f1f0ec;--line:#d9d5c5;--read:#0a57c2;--readbg:#dcebff;--now:#ffd02e;--hot:#c9320c;--again:#8a4b00;--againbg:#ffe6bd;--sub:#545c70;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14161c;--ink:#f3f1ea;--soft:#23252d;--line:#444238;--read:#8fc0ff;--readbg:#16315c;--now:#6a5200;--hot:#ff8a66;--again:#ffc46b;--againbg:#4a3108;--sub:#b9b6aa;--on:#14161c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 ArCore,ArRest,HanNum,KaiCore,KaiRest,"BiauKaiTC","DFKai-SB","標楷體",serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:4px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select,textarea{font-size:17px;min-height:44px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+h1,h2,h3,p{margin:0}h2{font-size:30px;line-height:1.15}h3{font-size:21px}
+main{max-width:1100px;margin:auto;padding:16px 16px 110px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sub{color:var(--sub);font-size:15px}
+.stackv{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{border-bottom:2px solid var(--line);padding:10px 16px}
+.top .in{max-width:1068px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:23px;flex:1 1 180px;line-height:1.2}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:2px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+nav a{flex:1;max-width:180px;text-align:center;padding:13px 2px;color:var(--ink);text-decoration:none;font-size:18px;border-top:5px solid transparent}
+nav a[aria-current=page]{background:var(--now);border-color:var(--ink)}
+body.ses nav,body.ses #who,body.ses #tlk,body.ses #stu,body.ses #home,body:not(.tea) nav,body:not(.tea) #stu,body.tea #tlk,body.tea #home,body.at-today #home{display:none}
+@media(max-width:620px){.top h1{font-size:20px;flex:1 1 130px}#who{padding:4px 10px}}
+.inses #aid{justify-content:center}
+#tlk{color:var(--sub);padding:10px 4px}
+/* 孩子的畫面只留需要的；其他工具登入老師後才出現 */
+body:not(.tea) :is(#rdm,#rdx,#ln,#vt,#fix,#imp,[data-m=beat],[data-m=teach]),.inses :is(#rdm,#rdx,#ln,#vt,#fix,#again,.modes){display:none}body:not(.tea) .modes{grid-template-columns:1fr 1fr}
+#segs{display:flex;gap:4px;flex:1 0 100%}#segs i{flex:1;height:12px;border-radius:6px;background:var(--line)}#segs .ok{background:var(--read)}#segs .now{background:var(--now);outline:2px solid var(--ink)}#sbar button{border-color:var(--line)}
+</style>
+<header class="top"><div class="in"><h1>國語朗讀小教練</h1><button id="home">回首頁</button><button id="who">選座號</button><a id="tlk" href="#data">老師</a><button id="stu">學生畫面</button></div></header>
+<nav><a href="#today">今天</a><a href="#read">朗讀</a><a href="#sound">拼音</a><a href="#tone">聲調</a><a href="#data">後台</a></nav>
+<main>
+<section id="v-today" class="stackv" hidden>
+<style>
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px}
+.steps li{border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:210px}
+.steps li>span{display:flex;gap:10px;align-items:center;font-size:21px}
+.steps i{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font:20px/1 HanNumB,sans-serif}
+.steps svg{width:22px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.steps div{display:flex;flex-wrap:wrap;gap:0 6px;align-items:center;align-content:center;justify-content:center;font-size:clamp(36px,5vw,54px);line-height:1.1}
+.steps p{font-size:17px;line-height:1.5;text-align:center}
+.steps .now{background:var(--now);border-color:var(--ink)}
+.steps .ok{background:var(--readbg);border-color:var(--read);color:var(--read)}
+.steps .re .ch{background:var(--againbg);color:var(--again)}
+#feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#feel button{min-height:64px;font-size:20px;padding:4px}
+#path>div{border-top:2px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.sta{display:flex;gap:6px;flex-wrap:wrap}.sta button{padding:4px 12px;border-color:var(--line)}.sta .ok{background:var(--readbg);color:var(--read);border-color:var(--read)}.sta .nxt{background:var(--now);border-color:var(--ink)}
+@media(max-width:620px){.steps{grid-template-columns:minmax(0,1fr)}.steps li{min-height:0;grid-template:auto/118px minmax(0,1fr);padding:10px 14px;align-items:center}.steps li>span{font-size:18px;gap:8px}.steps .now{padding-block:20px}#path>div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="row bar"><div><h2 id="tdh">今天的練習</h2><p id="tds" class="sub" style="font-size:17px"></p></div><button id="demo">看示範</button></div>
+<ol class="steps" id="stones"></ol>
+<div id="sum" hidden></div>
+<div id="fb" class="stackv" hidden><h3>今天的練習，你覺得？</h3><div id="feel"><button data-f="0">太簡單</button><button data-f="1">剛剛好</button><button data-f="2">太難了</button></div></div>
+<div class="row act"><button class="big" id="go">開始今天的練習</button></div>
+<details id="pick2"><summary style="font-size:19px;padding:10px 0">自己選一課來唸</summary><select id="vol" style="width:auto;margin:8px 0 14px" aria-label="冊別"></select>
+<div id="path"></div></details>
+</section>
+<section id="v-read" class="stackv">
+<div id="sbar" class="row" style="justify-content:space-between" hidden><span id="segs"></span><b id="sbt"></b><span class="row"><button id="sbs">跳過</button><button id="sbx">離開</button></span></div>
+<style>
+.bar{justify-content:space-between}.inses #pick,.inses #lib,.inses [data-m=beat],.inses [data-m=teach]{display:none}.inses .modes{grid-template-columns:1fr 1fr}.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.modes button{padding:4px 2px}
+#board{border-block:2px solid var(--line);padding:18px 0 22px;font-size:clamp(38px,9.6vw,58px);line-height:1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#board.point{touch-action:none}
+/* 唸完的結果 */
+.res{border:2px solid var(--ink);border-radius:20px;padding:18px;display:grid;gap:12px}
+.res h3{font-size:27px;line-height:1.3}.res p{font-size:19px}
+.res .bar2{height:22px;border-radius:11px;background:var(--line);overflow:hidden}.res .bar2 i{display:block;height:100%;background:var(--read)}
+.res .chs{display:flex;flex-wrap:wrap;gap:8px;font-size:40px;line-height:1}.res .chs button{padding:6px 8px;border-color:var(--again);background:var(--againbg);color:var(--again)}.res .chs .ch{margin:0}
+.res .good button{border-color:var(--read);background:var(--readbg);color:var(--read)}
+/* 字下面的軌道：手指滑這裡，不會擋到字 */
+.tk{display:none}.trk .tk{display:block;grid-column:1/-1;height:.72em;margin:0 -.03em;touch-action:none;position:relative;cursor:pointer}
+.tk::after{content:"";position:absolute;left:0;right:0;top:.2em;height:.2em;min-height:9px;border-radius:99px;background:var(--line)}
+.f .tk::after{background:var(--ink)}.fn .tk::after{background:var(--now);outline:2px solid var(--ink);top:.12em;height:.36em}
+.trk .ch{margin-bottom:0}.trk .ch.now::after{display:none}
+#board.vert{writing-mode:vertical-rl;height:min(66vh,620px);overflow-x:auto;width:100%}
+.w{white-space:nowrap;display:inline}
+.ch{writing-mode:horizontal-tb;display:inline-grid;grid-template-columns:1em .52em;width:1.56em;margin:.06em .01em .2em;border-radius:.16em;vertical-align:top;position:relative;padding:.06em .02em .04em;transition:background .15s,color .15s}
+.ch b{font-weight:400;font-size:1em;line-height:1.08;grid-row:1}
+.zy{position:relative;font-size:.29em;line-height:1.02;display:flex;flex-direction:column;justify-content:center;align-items:center;width:1.1em}
+.zy i{font-style:normal;position:absolute;left:.68em;bottom:.3em;font-size:1.45em;line-height:1}.zy i.n{left:.0em;bottom:auto;top:0;width:100%;text-align:center}
+.zy.neu{padding-top:.5em}.zy.f{display:block;font-size:1em;line-height:1.08;width:.5em}
+.ch.zo b{visibility:hidden;width:0}.ch.zo{grid-template-columns:0 1.5em}.ch.zo .zy{font-size:.36em;margin:auto}.ch.zo .zy.f{font-size:1.2em}
+.pu{writing-mode:horizontal-tb;display:inline-block;width:.66em;text-indent:-.24em;overflow:visible;height:1.2em;vertical-align:top;line-height:1.3}
+.pu{position:relative}.pu.zi{width:1em;text-indent:0;line-height:1.08}.pu.ask{width:1.05em}.pu.ask::after{content:"";position:absolute;right:.02em;top:.22em;width:.3em;height:.5em;background:currentColor;clip-path:polygon(50% 0,100% 45%,62% 45%,62% 100%,38% 100%,38% 45%,0 45%)}
+.nz .ch:not(.zo) .zy{visibility:hidden}
+/* 手指停在標點下面，線走滿就是停夠了 */
+.pu .ht{display:none}.trk .pu[data-p]{touch-action:none}.trk .pu[data-p] .ht{display:block;position:absolute;left:0;right:0;bottom:-.5em;height:.3em;min-height:12px;border-radius:99px;background:linear-gradient(90deg,var(--now) calc(var(--h,0)*100%),var(--line) 0)}
+.trk .pu.held .ht{background:var(--read)}.trk .pu.hold .ht{outline:2px solid var(--ink)}
+.pu.wait{color:var(--ink);background:var(--now);border-radius:.12em}.pu.wait::before{content:"";position:absolute;left:0;bottom:-.02em;height:.1em;width:100%;background:var(--ink);transform-origin:0 0;animation:w var(--s) linear both}@keyframes w{from{transform:scaleX(0)}}
+.ct{grid-column:1/-1;height:.34em;width:100%;display:none}.lines .ct{display:block}.ct path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.ct circle{fill:var(--ink)}
+.ch.r{color:var(--read);background:var(--readbg)}
+.ch.a{color:var(--again);background:var(--againbg);box-shadow:inset 0 -.07em var(--again)}
+.ch.now{background:var(--now);color:var(--ink)}
+.ch.now::after{content:"";position:absolute;left:.34em;top:100%;border:.15em solid transparent;border-bottom-color:var(--ink);border-top:0;margin-top:.05em}
+.act{justify-content:center}.act .big{font-size:24px;min-height:64px;padding:6px 34px;border-radius:32px;background:var(--hot);color:var(--on);border-color:var(--hot)}
+.big.on{animation:p 1.2s infinite alternate}@keyframes p{to{box-shadow:0 0 0 12px rgba(217,58,18,.25)}}
+.say{background:var(--soft);padding:12px 16px;border-radius:12px}
+.lib{display:grid;gap:0}.lib summary{padding:12px 0;border-top:2px solid var(--line);font-size:19px}.lib>div,.lib details>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:2px solid var(--line);padding:8px 0}
+</style>
+<div class="row bar"><h2 id="title"></h2><button id="pick" aria-expanded="false">換一篇</button></div>
+<div id="lib" class="stackv" hidden><div class="row bar"><h3>選一篇來唸</h3><button id="imp" class="go">匯入文本</button></div>
+ <form id="impf" class="stackv say" hidden><label>名稱<input id="it" maxlength="40" placeholder="例如：第一課 課文"></label>
+ <label>文字（貼上，或選擇檔案）<textarea id="ib" rows="6"></textarea></label>
+ <input id="if" type="file" accept=".txt,.csv,.docx,.json" aria-label="選擇文字檔或 Word 檔">
+ <p class="sub" id="im">可匯入 .txt、.csv、.docx，或整包課文（.json）。注音會自動標上，存好後可以點字修改。</p><div class="row"><button class="go">存起來並開始唸</button><button type="button" id="ix">取消</button></div></form>
+ <div class="lib" id="list"></div></div>
+<div class="modes" id="modes"><button data-m="hear">聽我唸</button><button data-m="point">手指讀</button><button data-m="beat">跟拍子</button><button data-m="teach">老師聽</button></div>
+<p id="tip" class="sub"></p>
+<div id="board"></div>
+<div id="res" hidden></div>
+<div class="row act" id="act"></div>
+<p id="msg" class="say" role="status" hidden></p>
+<div class="row" id="aid"><button id="ln" aria-pressed="false">聲調線</button><button id="vt" aria-pressed="false">直書</button><button id="fix" aria-pressed="false">改注音</button><button id="nz" aria-pressed="false">不看注音</button><button id="all">聽一遍</button><button id="rdm">錄我的示範</button><button id="rdx" hidden>刪掉我的示範</button><button id="again">重新開始</button></div>
+<form id="fx" class="say stackv" hidden><h3 id="fxh"></h3><div class="row" id="fxo"></div><label>自己輸入注音<input id="fxi" placeholder="例如 ㄏㄢˋ，輕聲寫 ˙ㄇㄣ"></label><div class="row"><button class="go">改好了</button><button type="button" id="fxx">取消</button></div></form>
+</section>
+
+<section id="v-sound" class="stackv" hidden>
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.two article{background:var(--soft);border-radius:16px;padding:16px}
+.mouth{width:100%;max-height:220px;display:block}
+.mac{display:inline-block;width:.34em;height:.07em;background:currentColor;vertical-align:.42em;margin-left:.06em}
+.sy{display:flex;gap:10px;flex-wrap:wrap;font-size:38px;line-height:1.2;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:24px;padding:4px 12px;border-color:var(--line)}
+.eq{display:grid;grid-template-columns:1.1fr auto 1fr auto 1fr;align-items:center;justify-items:center;font-size:clamp(34px,8vw,46px);line-height:1.3}
+.eq span{border-radius:12px;padding:4px 12px;transition:background .3s,color .3s}.eq .lit{background:var(--now);color:var(--ink)}
+</style>
+<h2>舌頭放哪裡？</h2>
+<div class="two" id="tongue"></div>
+<h2>一個韻，兩個音滑過去</h2><p class="sub">按「慢慢滑」，看亮的地方：先唸前面的音，嘴巴不要停，滑到後面的音。</p>
+<div class="two" id="eqs"></div>
+<p class="sub">給老師：ㄤ的收尾只取ㄥ的鼻音（舌根抬高），不是完整唸出「ㄥ」。注音書寫時一聲不標橫線，這裡標出來是方便唸長音。例字由裝置的中文語音朗讀，口型仍以老師示範為準。</p>
+</section>
+
+<section id="v-tone" class="stackv" hidden>
+<style>
+#tg{width:100%;height:clamp(230px,44vh,360px);background:var(--soft);border-radius:16px;display:block}
+#tg text{fill:var(--ink);font-size:16px}#tg line{stroke:var(--line)}#tg .t{fill:none;stroke:var(--hot);stroke-width:14;stroke-linecap:round;stroke-linejoin:round;opacity:.55}#tg .me{fill:none;stroke:var(--read);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.tt td,.tt th{padding:8px 6px;text-align:left;border-top:2px solid var(--line);vertical-align:top}table{border-collapse:collapse;width:100%;font-size:16px}
+</style>
+<h2 id="th"></h2>
+<div class="row" id="tsel"></div>
+<svg id="tg" role="img" aria-label="聲調高低圖"></svg>
+<div class="row act"><button id="thum">聽高低</button><button id="tsay">聽這個字</button><button id="trec" class="big">換我唸</button></div>
+<p id="tm" class="say" role="status">橘色是目標的高低。按「換我唸」，藍色線會畫出你的聲音。</p>
+<h3>這一冊的字，照聲調找</h3><div class="chips" id="tch"></div>
+<details><summary><b>給老師：平上去入和一二三四聲</b></summary>
+<div class="stackv" style="padding-top:12px"><p>「平、上、去、入」是古漢語的四個調類，不等於現在國語的一、二、三、四聲。「上」當調名時讀 ㄕㄤˇ。</p>
+<table class="tt"><tr><th>古調類</th><th>現在的國語</th><th>這一冊的例字</th></tr>
+<tr><td>平</td><td>分成一聲（陰平）和二聲（陽平）</td><td>天、山、花；來、前、人</td></tr>
+<tr><td>上</td><td>多數是三聲；一部分變四聲</td><td>水、火、早；在、下</td></tr>
+<tr><td>去</td><td>大多是四聲</td><td>大、去、看</td></tr>
+<tr><td>入</td><td>國語已經沒有，分散到一、二、三、四聲；臺灣台語和客語還保留短促收尾</td><td>一、七、八、出；十、滑；谷；六、不</td></tr></table>
+<p>一年級建議只教一到四聲和輕聲。班上如果有會說台語或客語的孩子，可以請他們唸「一、六、七、八、十」，聽聽短促的入聲。</p></div></details>
+</section>
+
+<form id="v-lock" class="stackv" style="max-width:340px;margin:8vh auto" hidden><h2>老師後台</h2><label>密碼<input id="pw" type="password" inputmode="numeric" autocomplete="off" maxlength="20" style="font-size:28px;letter-spacing:.3em"></label><button class="go">進入後台</button><p id="pwm" role="status"></p></form>
+<section id="v-data" class="stackv" hidden>
+<style>
+.nums{display:flex;flex-wrap:wrap;gap:10px 36px}.nums b{font-family:HanNumB,ArCore,KaiCore;display:block;font-size:44px;line-height:1.05;font-weight:400}
+.bars{display:grid;gap:8px}.bars>div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center}
+.bars u{display:block;height:22px;background:var(--again);border-radius:0 4px 4px 0;min-width:3px}.bars em{font-style:normal;font-size:15px}
+.rec{border-top:2px solid var(--line);padding:12px 0}.rec .chips button{font-size:20px}.chips .ok{background:var(--readbg);color:var(--read)}.chips .need{background:var(--againbg);color:var(--again)}
+#rvc button{font-size:28px;padding:2px 10px}#rvc .need{background:var(--againbg);color:var(--again);border-color:var(--again)}#rvc .at{background:var(--now);color:var(--ink)}#rv{scroll-margin-top:12px}.act audio{width:100%}#okn [aria-pressed=true]{border-color:var(--ink)}
+#kids>div{border-top:2px solid var(--line);padding:8px 0;display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}#kids button{padding:2px 6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+</style>
+<div class="row" id="dtab"><button data-v="A" aria-pressed="true">孩子學得如何</button><button data-v="B" aria-pressed="false">練習要怎麼改</button></div>
+<div class="row"><select id="dc" style="width:auto" aria-label="班級"></select><select id="ds" style="width:auto" aria-label="座號"></select><select id="dr" style="width:auto" aria-label="時間"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="9999">全部</option></select></div>
+<style>#dys{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;align-items:end}#dys div{text-align:center;font-size:13px;line-height:1.3;color:var(--sub)}#dys u{display:block;background:var(--read);border-radius:4px 4px 0 0;margin:0 12%}#dys b{color:var(--ink)}</style>
+<div id="dA" class="stackv"><h2>哪些字要再練？</h2><p class="sub" id="dst"></p>
+<div class="nums" id="dn"></div>
+<div><h3>每天有幾個孩子練習</h3><div id="dys"></div><p id="nop"></p></div>
+<div class="grid2"><div class="stackv"><h3>字</h3><div class="bars" id="dw"></div></div><div class="stackv"><h3>音的類型</h3><div class="bars" id="dt"></div></div></div>
+<div><h3>每個孩子的下一步</h3><label>班上現在上到<select id="now"></select></label><p class="sub">「下次複習」是老師確認需要練的字，和程式在不同次練習中漏聽兩次以上的字。點座號，看那位孩子的紀錄。</p></div><details><summary id="kidt">看每個孩子</summary><div id="kids"></div></details>
+<div class="say stackv"><h3>打造一份練習</h3>
+<div class="row"><label>給誰<select id="kw"></select></label><label>哪一課<select id="kt"></select></label></div>
+<div><p>要練什麼？（可以選好幾個）</p><div class="chips" id="kf"></div></div>
+<div><p id="kcm"></p><div class="chips" id="kc"></div></div>
+<p id="kp"></p><div class="row"><button id="mk" class="go">存成練習</button></div><p id="nx" role="status"></p></div>
+<div id="rv" class="say stackv" hidden><div class="row bar"><h3 id="rvh"></h3><button id="rvx">關起來</button></div><audio id="rva" controls preload="metadata" style="width:100%"></audio><p id="rvm" role="status"></p><div class="chips" id="rvc"></div><div class="row"><button id="rvs" class="go">聽完了，存起來</button><button id="rvd">下載</button><button id="rvk">只刪錄音</button></div></div>
+<h3>練習紀錄</h3><p class="sub">點一下字改判斷：再點一次會換成「唸對了」或「需要練」。老師的判斷會取代程式的判斷。</p><div id="dl"></div>
+<div class="row"><button id="csv">複製成表格</button></div>
+<details><summary><b>錄音同意</b></summary><div class="stackv" style="padding-top:12px"><p id="okt"></p><div class="chips" id="okn"></div></div></details>
+<details open><summary><b>錄音保存</b></summary><div class="stackv" style="padding-top:12px"><p id="ot"></p><div class="row"><button id="od" hidden></button></div></div></details>
+<details><summary><b>班級人數</b></summary><div id="cls" class="stackv" style="padding-top:12px"></div></details>
+</div>
+<div id="dB" class="stackv" hidden style="gap:28px">
+<style>
+#dB .bars u{background:var(--read)}#dB .bars>div{grid-template-columns:5em minmax(0,1fr) 11em}
+.sug{border:2px solid var(--ink);border-radius:16px;padding:16px;display:grid;gap:10px}.sug+.sug{margin-top:10px}
+#ux>div,#ulog>div{border-top:2px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#dB table{border-collapse:collapse;width:100%}#dB th,#dB td{text-align:left;padding:8px 6px;border-top:2px solid var(--line);font-weight:400}#dB th{color:var(--sub);font-size:15px}
+.key{display:grid;gap:8px;padding-top:12px}.key span{display:flex;gap:10px;align-items:center}.key i{flex:none;width:34px;height:34px;border-radius:10px;border:2px solid var(--line)}
+@media(max-width:620px){#un{display:grid;grid-template-columns:1fr 1fr;gap:14px}#ux>div{grid-template-columns:minmax(0,1fr)}#dB .bars>div{grid-template-columns:5em minmax(0,1fr)}#dB .bars em{grid-column:2}}
+</style>
+<div class="stackv"><div class="row bar"><h2 id="uh"></h2><button id="ud">看示範數據</button></div><p id="us" class="sub"></p><div class="nums" id="un"></div></div>
+<div class="stackv"><h3>孩子停在哪一步</h3><div class="bars" id="uf"></div><p id="uw"></p></div>
+<div><h3 style="margin-bottom:10px">建議改這裡</h3><div id="ug"></div></div>
+<div><h3>練習設定</h3><p class="sub">兩班共用。一次只改一項，才看得出是哪一項有效。</p><div id="ux"></div></div>
+<div class="stackv"><h3>改了以後，有比較好嗎？</h3><div id="uc"></div></div>
+<div><h3>修改紀錄</h3><div class="row" style="margin:8px 0;flex-wrap:nowrap"><input id="unote" maxlength="80" placeholder="記下您的觀察，例如：今天教室很吵" aria-label="老師的觀察"><button id="una" style="flex:none">記下來</button></div><div id="ulog"></div></div>
+<details><summary><b>畫面顏色代表什麼</b></summary><div class="key"><span><i style="background:var(--now)"></i>黃：現在在這裡</span><span><i style="background:var(--readbg);border-color:var(--read)"></i>藍：唸到了、完成了</span><span><i style="background:var(--againbg);border-color:var(--again)"></i>橘：要再練</span><span><i style="background:var(--hot)"></i>紅：按這裡（一個畫面只有一個）</span><span><i></i>白：還沒開始</span></div></details>
+</div>
+</section>
+</main>
+<dialog id="wd" style="border:0;border-radius:16px;background:var(--bg);color:var(--ink);max-width:460px;width:92vw"><div class="stackv"><h3>你是幾號？</h3><div class="row" id="wc"></div><div class="chips" id="wn"></div><button id="wx">先不選（不存紀錄）</button></div></dialog>
+<script src="ar.js"></script>
+<script src="zhuyin.js"></script>
+<script src="qr.js"></script>
+<script src="gas.js"></script>
+<script src="app.js"></script>
+</body></html>

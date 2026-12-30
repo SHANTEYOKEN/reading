@@ -1,0 +1,35 @@
+{
+ "name": "國語朗讀小教練",
+ "short_name": "朗讀小教練",
+ "lang": "zh-Hant-TW",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "手指讀和錄音",
+   "url": "./?m=point"
+  },
+  {
+   "name": "聽我唸",
+   "url": "./?m=hear"
+  },
+  {
+   "name": "聲調",
+   "url": "./#tone"
+  },
+  {
+   "name": "老師後台",
+   "url": "./#data"
+  }
+ ]
+}
